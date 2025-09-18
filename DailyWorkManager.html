@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Work Manager</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0e0e0;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 w-full max-w-4xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Daily Work Manager</h1>
+
+        <!-- Date Selector -->
+        <div class="mb-6 flex flex-col md:flex-row items-center justify-between bg-blue-50 p-4 rounded-lg shadow-sm">
+            <label for="currentDate" class="text-lg font-medium text-blue-800 mb-2 md:mb-0 md:mr-4">Work Date:</label>
+            <input type="date" id="currentDate" class="p-3 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 ease-in-out w-full md:w-auto">
+        </div>
+
+        <!-- Task Input Form -->
+        <div class="mb-8 p-6 bg-gray-50 rounded-lg shadow-inner">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Add New Task</h2>
+            <form id="taskForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="clientName" class="block text-sm font-medium text-gray-600 mb-1">Client Name</label>
+                    <input type="text" id="clientName" placeholder="e.g., Acme Corp" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div>
+                    <label for="projectName" class="block text-sm font-medium text-gray-600 mb-1">Project Name</label>
+                    <input type="text" id="projectName" placeholder="e.g., Website Redesign" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div>
+                    <label for="clientPOC" class="block text-sm font-medium text-gray-600 mb-1">Client POC</label>
+                    <input type="text" id="clientPOC" placeholder="e.g., Jane Doe" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div>
+                    <label for="pmo" class="block text-sm font-medium text-gray-600 mb-1">PMO</label>
+                    <input type="text" id="pmo" placeholder="e.g., John Smith" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div>
+                    <label for="projectStartDate" class="block text-sm font-medium text-gray-600 mb-1">Project Start Date</label>
+                    <input type="date" id="projectStartDate" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div>
+                    <label for="estimatedCompletionDate" class="block text-sm font-medium text-gray-600 mb-1">Estimated Completion Date</label>
+                    <input type="date" id="estimatedCompletionDate" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label for="actualCompletionDate" class="block text-sm font-medium text-gray-600 mb-1">Actual Completion Date (Optional)</label>
+                    <input type="date" id="actualCompletionDate" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+                <div class="col-span-1 md:col-span-2 flex justify-end">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Add Task
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Task List -->
+        <div class="mb-8">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Your Tasks</h2>
+            <div id="taskList" class="space-y-4">
+                <!-- Tasks will be rendered here -->
+                <p class="text-gray-500 text-center" id="noTasksMessage">No tasks added yet. Add a new task above!</p>
+            </div>
+        </div>
+
+        <!-- Sprint Details Modal -->
+        <div id="sprintDetailsModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-white rounded-xl shadow-2xl p-6 md:p-8 w-full max-w-2xl relative">
+                <button id="closeModal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl font-bold">&times;</button>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4" id="sprintModalTitle">Sprint Details for [Project Name]</h2>
+
+                <!-- Sprint Detail Input Form -->
+                <div class="mb-6 p-4 bg-blue-50 rounded-lg shadow-inner">
+                    <h3 class="text-xl font-semibold text-blue-700 mb-3">Add Daily Sprint Detail</h3>
+                    <form id="sprintDetailForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="sprintDate" class="block text-sm font-medium text-gray-600 mb-1">Date</label>
+                            <input type="date" id="sprintDate" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        </div>
+                        <div>
+                            <label for="hoursSpent" class="block text-sm font-medium text-gray-600 mb-1">Hours Spent</label>
+                            <input type="number" id="hoursSpent" min="0" max="24" placeholder="e.g., 8" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        </div>
+                        <div class="col-span-1 md:col-span-2">
+                            <label for="workDescription" class="block text-sm font-medium text-gray-600 mb-1">Work Description</label>
+                            <textarea id="workDescription" rows="3" placeholder="Detailed description of work done..." class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+                        </div>
+                        <div class="col-span-1 md:col-span-2">
+                            <label for="blockers" class="block text-sm font-medium text-gray-600 mb-1">Blockers (if any)</label>
+                            <textarea id="blockers" rows="2" placeholder="Any obstacles encountered..." class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+                        </div>
+                        <div class="col-span-1 md:col-span-2">
+                            <label for="nextSteps" class="block text-sm font-medium text-gray-600 mb-1">Next Steps</label>
+                            <textarea id="nextSteps" rows="2" placeholder="What's planned for tomorrow/next..." class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400"></textarea>
+                        </div>
+                        <div class="col-span-1 md:col-span-2 flex justify-end">
+                            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-5 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                                Add Sprint Detail
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Display Sprint Details -->
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-700 mb-3">Daily Logs</h3>
+                    <div id="sprintDetailsList" class="space-y-3 max-h-60 overflow-y-auto">
+                        <!-- Sprint details will be rendered here -->
+                        <p class="text-gray-500 text-center" id="noSprintDetailsMessage">No sprint details added yet for this task.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Array to store all tasks
+        let tasks = [];
+        // Variable to hold the ID of the task currently being edited for sprint details
+        let currentTaskForSprintDetails = null;
+
+        // Get DOM elements
+        const currentDateInput = document.getElementById('currentDate');
+        const taskForm = document.getElementById('taskForm');
+        const taskList = document.getElementById('taskList');
+        const noTasksMessage = document.getElementById('noTasksMessage');
+        const sprintDetailsModal = document.getElementById('sprintDetailsModal');
+        const closeModalButton = document.getElementById('closeModal');
+        const sprintModalTitle = document.getElementById('sprintModalTitle');
+        const sprintDetailForm = document.getElementById('sprintDetailForm');
+        const sprintDetailsList = document.getElementById('sprintDetailsList');
+        const noSprintDetailsMessage = document.getElementById('noSprintDetailsMessage');
+
+        // Helper function to format date to YYYY-MM-DD
+        const formatDate = (date) => {
+            const d = new Date(date);
+            let month = '' + (d.getMonth() + 1);
+            let day = '' + d.getDate();
+            const year = d.getFullYear();
+
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+
+            return [year, month, day].join('-');
+        };
+
+        // Set today's date as default
+        currentDateInput.value = formatDate(new Date());
+
+        // Function to render tasks in the list
+        const renderTasks = () => {
+            taskList.innerHTML = ''; // Clear existing tasks
+            if (tasks.length === 0) {
+                noTasksMessage.classList.remove('hidden');
+            } else {
+                noTasksMessage.classList.add('hidden');
+                tasks.forEach((task, index) => {
+                    const taskCard = document.createElement('div');
+                    taskCard.className = 'bg-white border border-gray-200 rounded-lg shadow-sm p-4 flex flex-col md:flex-row justify-between items-start md:items-center';
+                    taskCard.innerHTML = `
+                        <div class="mb-3 md:mb-0 md:mr-4 flex-grow">
+                            <p class="text-lg font-semibold text-gray-800">${task.projectName} <span class="text-sm font-normal text-gray-500">(${task.clientName})</span></p>
+                            <p class="text-sm text-gray-600"><strong>POC:</strong> ${task.clientPOC} | <strong>PMO:</strong> ${task.pmo}</p>
+                            <p class="text-sm text-gray-600"><strong>Start:</strong> ${task.projectStartDate} | <strong>Est. Completion:</strong> ${task.estimatedCompletionDate}</p>
+                            ${task.actualCompletionDate ? `<p class="text-sm text-gray-600"><strong>Actual Completion:</strong> ${task.actualCompletionDate}</p>` : ''}
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <button data-task-id="${task.id}" class="add-sprint-details-btn bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-2 px-4 rounded-md shadow-sm transition duration-200 ease-in-out transform hover:scale-105">
+                                Add Sprint Details
+                            </button>
+                            <button data-task-id="${task.id}" class="delete-task-btn bg-red-500 hover:bg-red-600 text-white text-sm font-medium py-2 px-4 rounded-md shadow-sm transition duration-200 ease-in-out transform hover:scale-105">
+                                Delete Task
+                            </button>
+                        </div>
+                    `;
+                    taskList.appendChild(taskCard);
+                });
+
+                // Attach event listeners to new buttons
+                document.querySelectorAll('.add-sprint-details-btn').forEach(button => {
+                    button.addEventListener('click', (event) => {
+                        const taskId = event.target.dataset.taskId;
+                        openSprintDetailsModal(taskId);
+                    });
+                });
+
+                document.querySelectorAll('.delete-task-btn').forEach(button => {
+                    button.addEventListener('click', (event) => {
+                        const taskId = event.target.dataset.taskId;
+                        deleteTask(taskId);
+                    });
+                });
+            }
+        };
+
+        // Function to add a new task
+        taskForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const newTask = {
+                id: Date.now().toString(), // Unique ID for the task
+                clientName: document.getElementById('clientName').value,
+                projectName: document.getElementById('projectName').value,
+                clientPOC: document.getElementById('clientPOC').value,
+                pmo: document.getElementById('pmo').value,
+                projectStartDate: document.getElementById('projectStartDate').value,
+                estimatedCompletionDate: document.getElementById('estimatedCompletionDate').value,
+                actualCompletionDate: document.getElementById('actualCompletionDate').value,
+                sprintDetails: [] // Array to store sprint details for this task
+            };
+
+            // Basic validation
+            if (!newTask.clientName || !newTask.projectName || !newTask.projectStartDate || !newTask.estimatedCompletionDate) {
+                alert('Please fill in all required task fields (Client, Project, Start Date, Estimated Completion).');
+                return;
+            }
+
+            tasks.push(newTask);
+            renderTasks();
+            taskForm.reset(); // Clear form fields
+        });
+
+        // Function to delete a task
+        const deleteTask = (taskId) => {
+            if (confirm('Are you sure you want to delete this task?')) {
+                tasks = tasks.filter(task => task.id !== taskId);
+                renderTasks();
+            }
+        };
+
+        // Function to open the sprint details modal
+        const openSprintDetailsModal = (taskId) => {
+            currentTaskForSprintDetails = taskId;
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                sprintModalTitle.textContent = `Sprint Details for ${task.projectName}`;
+                renderSprintDetails(task.sprintDetails);
+                sprintDetailsModal.classList.remove('hidden');
+                // Set sprint date to today by default
+                document.getElementById('sprintDate').value = formatDate(new Date());
+            }
+        };
+
+        // Function to close the sprint details modal
+        closeModalButton.addEventListener('click', () => {
+            sprintDetailsModal.classList.add('hidden');
+            sprintDetailForm.reset(); // Clear sprint detail form
+            currentTaskForSprintDetails = null;
+        });
+
+        // Function to render sprint details for the current task
+        const renderSprintDetails = (details) => {
+            sprintDetailsList.innerHTML = ''; // Clear existing details
+            if (details.length === 0) {
+                noSprintDetailsMessage.classList.remove('hidden');
+            } else {
+                noSprintDetailsMessage.classList.add('hidden');
+                details.forEach((detail, index) => {
+                    const detailCard = document.createElement('div');
+                    detailCard.className = 'bg-gray-100 p-3 rounded-md shadow-sm border border-gray-200';
+                    detailCard.innerHTML = `
+                        <p class="text-md font-semibold text-gray-700">Date: ${detail.sprintDate} <span class="float-right text-sm text-gray-500">${detail.hoursSpent} hrs</span></p>
+                        <p class="text-sm text-gray-600 mt-1"><strong>Work:</strong> ${detail.workDescription}</p>
+                        ${detail.blockers ? `<p class="text-sm text-red-600"><strong>Blockers:</strong> ${detail.blockers}</p>` : ''}
+                        ${detail.nextSteps ? `<p class="text-sm text-blue-600"><strong>Next Steps:</strong> ${detail.nextSteps}</p>` : ''}
+                        <button data-detail-index="${index}" class="delete-sprint-detail-btn bg-red-400 hover:bg-red-500 text-white text-xs py-1 px-2 rounded-md mt-2 float-right">Delete</button>
+                    `;
+                    sprintDetailsList.appendChild(detailCard);
+                });
+
+                // Attach event listeners to new delete sprint detail buttons
+                document.querySelectorAll('.delete-sprint-detail-btn').forEach(button => {
+                    button.addEventListener('click', (event) => {
+                        const detailIndex = event.target.dataset.detailIndex;
+                        deleteSprintDetail(detailIndex);
+                    });
+                });
+            }
+        };
+
+        // Function to add a new sprint detail
+        sprintDetailForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const newSprintDetail = {
+                sprintDate: document.getElementById('sprintDate').value,
+                hoursSpent: document.getElementById('hoursSpent').value,
+                workDescription: document.getElementById('workDescription').value,
+                blockers: document.getElementById('blockers').value,
+                nextSteps: document.getElementById('nextSteps').value
+            };
+
+            // Basic validation
+            if (!newSprintDetail.sprintDate || !newSprintDetail.hoursSpent || !newSprintDetail.workDescription) {
+                alert('Please fill in Date, Hours Spent, and Work Description for sprint details.');
+                return;
+            }
+
+            const task = tasks.find(t => t.id === currentTaskForSprintDetails);
+            if (task) {
+                task.sprintDetails.push(newSprintDetail);
+                renderSprintDetails(task.sprintDetails);
+                sprintDetailForm.reset(); // Clear sprint detail form
+                // Re-set sprint date to today after adding
+                document.getElementById('sprintDate').value = formatDate(new Date());
+            }
+        });
+
+        // Function to delete a sprint detail
+        const deleteSprintDetail = (detailIndex) => {
+            if (confirm('Are you sure you want to delete this sprint detail?')) {
+                const task = tasks.find(t => t.id === currentTaskForSprintDetails);
+                if (task) {
+                    task.sprintDetails.splice(detailIndex, 1);
+                    renderSprintDetails(task.sprintDetails);
+                }
+            }
+        };
+
+        // Initial render of tasks when the page loads
+        document.addEventListener('DOMContentLoaded', renderTasks);
+
+    </script>
+</body>
+</html>

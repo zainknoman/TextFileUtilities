@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Combiner & Compiler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; /* Remove default body margin */
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+            box-sizing: border-box;
+        }
+        .main-content-wrapper { /* New wrapper for centering content */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(100vh - 64px); /* Account for header height */
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%; /* Ensure container fills wrapper width */
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        #drop-area {
+            border: 2px dashed #95a5a6;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 25px;
+            background-color: #ecf0f1;
+            transition: all 0.2s ease-in-out;
+        }
+        #drop-area.highlight {
+            border-color: #3498db;
+            background-color: #e8f0f3;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.4);
+        }
+        #drop-area p {
+            font-size: 1.1em;
+            color: #7f8c8d;
+            margin: 0;
+        }
+        #fileInput {
+            display: none; /* Hide the default file input */
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        #fileList {
+            min-height: 80px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background-color: #fcfcfc;
+        }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed #eee;
+            font-size: 0.95em;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .file-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .file-size {
+            color: #7f8c8d;
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 25px;
+            font-size: 1.1em;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+        }
+        button:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #status {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .status-info { background-color: #e0f7fa; color: #007bff; }
+        .status-success { background-color: #d4edda; color: #28a745; }
+        .status-error { background-color: #f8d7da; color: #dc3545; }
+        #downloadLink {
+            display: block;
+            margin-top: 20px;
+            padding: 12px 20px;
+            background-color: #007bff;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 1.1em;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+        }
+        #downloadLink:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+        #downloadLink.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-blue-800 text-white p-2 shadow-md">
+        <nav class="mx-auto flex justify-between items-center px-4">
+            <div class="text-xl font-bold">
+                My File Tools
+            </div>
+            <ul class="flex space-x-4">
+                <li><a href="search_Text.html" class="hover:text-blue-400 transition-colors">File Searcher</a></li>
+                <li><a href="consolidateFiles.html" class="hover:text-blue-400 transition-colors">File Combiner</a></li>
+                <li><a href="t24_logMultiFile.html" class="hover:text-blue-400 transition-colors">T24 Log MultiFile</a></li>
+                <li><a href="t24_analyzerMB.html" class="hover:text-blue-400 transition-colors">T24 Log Detail View</a></li>
+
+            </ul>
+        </nav>
+    </header>
+
+    <div class="main-content-wrapper">
+		<div class="container">
+            <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Combine & Compile Text Files</h1>
+            <div id="messageBox" class="message-box">
+                <p class="font-semibold">Important Note:</p>
+                <p>The utility combines data from multiple files to generate i a single output file</p>
+            </div>
+			
+            <div id="drop-area">
+                <p>Drag & Drop files here</p>
+                <p>or click to select files</p>
+                <input type="file" id="fileInput" multiple accept=".js,.vue,.txt,.html,.css,.json,.ts,.tsx,.jsx,.md">
+            </div>
+
+            <h2>Uploaded Files:</h2>
+            <div id="fileList">No files selected.</div>
+
+            <button id="compileAndDownload">Compile & Download Consolidated File</button>
+
+            <div id="status"></div>
+            <a id="downloadLink" class="hidden" download="compiled_output.txt">Download Compiled File</a>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const dropArea = document.getElementById('drop-area');
+        const fileListDiv = document.getElementById('fileList');
+        const compileButton = document.getElementById('compileAndDownload');
+        const statusDiv = document.getElementById('status');
+        const downloadLink = document.getElementById('downloadLink');
+
+        let selectedFiles = []; // To store the File objects
+
+        // --- Event Listeners for File Selection ---
+
+        // Click on drop area to trigger file input
+        dropArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Handle files selected via input
+        fileInput.addEventListener('change', (event) => {
+            handleFiles(event.target.files);
+        });
+
+        // --- Drag & Drop Functionality ---
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Highlight drop area when dragging over
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        // Remove highlight when dragging leaves or drops
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            dropArea.classList.add('highlight');
+        }
+
+        function unhighlight(e) {
+            dropArea.classList.remove('highlight');
+        }
+
+        // Handle files dropped
+        dropArea.addEventListener('drop', (event) => {
+            const dt = event.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }, false);
+
+        // --- Core File Handling Logic ---
+
+        function handleFiles(files) {
+            selectedFiles = Array.from(files); // Convert FileList to Array
+            displayFiles();
+            resetStatus(); // Clear previous status messages and download link
+        }
+
+        function displayFiles() {
+            if (selectedFiles.length === 0) {
+                fileListDiv.textContent = 'No files selected.';
+                compileButton.disabled = true;
+                return;
+            }
+
+            fileListDiv.innerHTML = ''; // Clear previous list
+            selectedFiles.forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.classList.add('file-item');
+
+                const fileNameSpan = document.createElement('span');
+                fileNameSpan.classList.add('file-name');
+                fileNameSpan.textContent = file.name; // Displaying only the filename
+
+                const fileSizeSpan = document.createElement('span');
+                fileSizeSpan.classList.add('file-size');
+                fileSizeSpan.textContent = `(${(file.size / 1024).toFixed(2)} KB)`;
+
+                fileItem.appendChild(fileNameSpan);
+                fileItem.appendChild(fileSizeSpan);
+                fileListDiv.appendChild(fileItem);
+            });
+            compileButton.disabled = false;
+        }
+
+        function resetStatus() {
+            statusDiv.textContent = '';
+            statusDiv.className = ''; // Clear all status classes
+            downloadLink.classList.add('hidden');
+            downloadLink.href = '#';
+        }
+
+        function updateStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status-${type}`; // Add specific class for styling
+        }
+
+        // --- Compile and Download Logic ---
+        compileButton.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) {
+                updateStatus('Please select files first.', 'info');
+                return;
+            }
+
+            updateStatus('Reading and compiling files...', 'info');
+            compileButton.disabled = true; // Disable button during processing
+            let compiledContent = '';
+
+            for (const file of selectedFiles) {
+                try {
+                    const fileContent = await readFileContent(file);
+                    // Add a header for each file, including only the filename
+                    compiledContent += `\n\n/* --- Start of file: ${file.name} --- */\n`;
+                    compiledContent += fileContent;
+                    compiledContent += `\n/* --- End of file: ${file.name} --- */\n`;
+                } catch (error) {
+                    updateStatus(`Error reading file ${file.name}: ${error.message}`, 'error');
+                    console.error(`Error reading file ${file.name}:`, error);
+                    compileButton.disabled = false;
+                    return; // Stop if there's an error
+                }
+            }
+
+            // Create a Blob from the combined content
+            const blob = new Blob([compiledContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            downloadLink.href = url;
+            downloadLink.classList.remove('hidden'); // Show the download link
+            updateStatus('Files compiled successfully! Click "Download Compiled File".', 'success');
+            compileButton.disabled = false; // Re-enable button
+        });
+
+        function readFileContent(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => resolve(event.target.result);
+                reader.onerror = (event) => reject(reader.error);
+                reader.readAsText(file); // Read file content as text
+            });
+        }
+
+        // Initial state
+        resetStatus();
+        displayFiles(); // To show "No files selected." initially
+    </script>
+</body>
+</html>

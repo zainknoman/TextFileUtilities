@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Expense Monitor</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the app, using Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px; /* Increased max-width for better layout */
+            margin: 40px auto; /* Center the container with vertical margin */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        input[type="date"],
+        input[type="number"],
+        textarea,
+        select {
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #3b82f6; /* Blue-500 */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25); /* Blue-500 with transparency */
+        }
+        button {
+            background-color: #3b82f6; /* Blue-500 */
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            border: none;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); /* Blue-500 shadow */
+        }
+        button:hover {
+            background-color: #2563eb; /* Blue-600 */
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
+        }
+        button:active {
+            background-color: #1d4ed8; /* Blue-700 */
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(59, 130, 246, 0.2);
+        }
+
+        /* Specific styles for the delete button */
+        .delete-btn {
+            background-color: #ef4444; /* Red-500 */
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3); /* Red-500 shadow */
+        }
+        .delete-btn:hover {
+            background-color: #dc2626; /* Red-600 */
+            box-shadow: 0 6px 15px rgba(239, 68, 68, 0.4);
+        }
+        .delete-btn:active {
+            background-color: #b91c1c; /* Red-700 */
+            box-shadow: 0 2px 5px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Styles for the download button */
+        .download-btn {
+            background-color: #10b981; /* Green-500 */
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); /* Green-500 shadow */
+        }
+        .download-btn:hover {
+            background-color: #059669; /* Green-600 */
+            box-shadow: 0 6px 15px rgba(16, 185, 129, 0.4);
+        }
+        .download-btn:active {
+            background-color: #047857; /* Green-700 */
+            box-shadow: 0 2px 5px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Styles for the generate report button */
+        .report-btn {
+            background-color: #8b5cf6; /* Purple-500 */
+            box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3); /* Purple-500 shadow */
+        }
+        .report-btn:hover {
+            background-color: #7c3aed; /* Purple-600 */
+            box-shadow: 0 6px 15px rgba(139, 92, 246, 0.4);
+        }
+        .report-btn:active {
+            background-color: #6d28d9; /* Purple-700 */
+            box-shadow: 0 2px 5px rgba(139, 92, 246, 0.2);
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: separate; /* Allows border-radius on cells */
+            border-spacing: 0;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb; /* Gray-200 */
+        }
+        th {
+            background-color: #e5e7eb; /* Gray-200 */
+            font-weight: 600;
+            color: #374151; /* Gray-700 */
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background-color: #f9fafb; /* Lightest gray on hover */
+        }
+
+        /* Report preformatted text */
+        pre {
+            background-color: #f0f4f8; /* Light blue-gray */
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0; /* Lighter blue-gray border */
+            font-size: 0.9rem;
+            color: #2d3748; /* Darker gray text */
+            white-space: pre-wrap; /* Preserve line breaks and wrap text */
+            word-break: break-all; /* Break long words */
+            max-height: 400px; /* Limit height of report area */
+            overflow-y: auto; /* Scroll if content overflows */
+        }
+
+        /* Custom Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease-out;
+        }
+        .modal-overlay.show .modal-content {
+            transform: translateY(0);
+        }
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #9ca3af; /* Gray-400 */
+            transition: color 0.2s;
+        }
+        .modal-close:hover {
+            color: #4b5563; /* Gray-700 */
+        }
+        .modal-header {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: bold; /* font-bold */
+            margin-bottom: 1rem; /* mb-4 */
+        }
+        .modal-body {
+            color: #4b5563; /* text-gray-700 */
+            margin-bottom: 1.5rem; /* mb-6 */
+        }
+        .modal-footer button {
+            width: 100%;
+            padding: 0.75rem 1.5rem; /* py-3 px-6 */
+            font-size: 1rem; /* text-lg */
+            font-weight: 600; /* font-semibold */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .modal-type-info .modal-header { color: #2563eb; } /* Blue-600 */
+        .modal-type-success .modal-header { color: #059669; } /* Green-600 */
+        .modal-type-error .modal-header { color: #dc2626; } /* Red-600 */
+
+        .modal-type-info .modal-footer button { background-color: #3b82f6; } /* Blue-500 */
+        .modal-type-success .modal-footer button { background-color: #10b981; } /* Green-500 */
+        .modal-type-error .modal-footer button { background-color: #ef4444; } /* Red-500 */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-4xl font-extrabold text-center text-gray-800 mb-6">Monthly Expense Monitor</h1>
+
+        <!-- Expense Input Form -->
+        <div class="p-6 bg-blue-50 rounded-lg border border-blue-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Add New Expense</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label for="expenseDate" class="block text-gray-700 text-sm font-medium mb-1">Date</label>
+                    <input type="date" id="expenseDate" class="w-full">
+                </div>
+                <div>
+                    <label for="expenseCategory" class="block text-gray-700 text-sm font-medium mb-1">Category</label>
+                    <select id="expenseCategory" class="w-full">
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Rent">Rent</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Health">Health</option>
+                        <option value="Education">Education</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="expenseAmount" class="block text-gray-700 text-sm font-medium mb-1">Amount ($)</label>
+                    <input type="number" id="expenseAmount" placeholder="e.g., 25.50" step="0.01" class="w-full">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="expenseDescription" class="block text-gray-700 text-sm font-medium mb-1">Description (Optional)</label>
+                    <textarea id="expenseDescription" placeholder="e.g., Dinner with friends" rows="2" class="w-full resize-y"></textarea>
+                </div>
+            </div>
+            <button id="addExpenseBtn" class="w-full">Add Expense</button>
+        </div>
+
+        <!-- Expense List -->
+        <div class="p-6 bg-gray-50 rounded-lg border border-gray-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Your Expenses</h2>
+            <div id="expenseListContainer" class="overflow-x-auto">
+                <!-- Expenses will be rendered here by JavaScript -->
+                <p id="noExpensesMessage" class="text-gray-500 text-center">No expenses recorded yet. Add one above!</p>
+                <table id="expensesTable" class="min-w-full bg-white rounded-lg shadow-sm hidden">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Expense rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Analysis Report Section -->
+        <div class="p-6 bg-purple-50 rounded-lg border border-purple-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Expense Analysis Report</h2>
+            <button id="generateReportBtn" class="w-full report-btn mb-4">Generate Report</button>
+            <div id="reportOutput" class="hidden mt-6 p-4 bg-white rounded-md border border-gray-200 shadow-sm">
+                <pre id="reportText"></pre>
+            </div>
+        </div>
+
+        <!-- Data Management Section -->
+        <div class="p-6 bg-green-50 rounded-lg border border-green-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Data Management</h2>
+            <button id="downloadExpensesBtn" class="w-full download-btn">Download Expenses as Text File</button>
+        </div>
+    </div>
+
+    <!-- Custom Modal Structure -->
+    <div id="customModalOverlay" class="modal-overlay">
+        <div id="customModalContent" class="modal-content">
+            <span id="customModalClose" class="modal-close">&times;</span>
+            <h3 id="modalHeader" class="modal-header"></h3>
+            <p id="modalBody" class="modal-body"></p>
+            <div class="modal-footer">
+                <button id="modalOkBtn">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const expenseDateInput = document.getElementById('expenseDate');
+        const expenseCategorySelect = document.getElementById('expenseCategory');
+        const expenseAmountInput = document.getElementById('expenseAmount');
+        const expenseDescriptionInput = document.getElementById('expenseDescription');
+        const addExpenseBtn = document.getElementById('addExpenseBtn');
+        const expensesTableBody = document.querySelector('#expensesTable tbody');
+        const expensesTable = document.getElementById('expensesTable');
+        const noExpensesMessage = document.getElementById('noExpensesMessage');
+        const generateReportBtn = document.getElementById('generateReportBtn');
+        const reportOutputDiv = document.getElementById('reportOutput');
+        const reportTextPre = document.getElementById('reportText');
+        const downloadExpensesBtn = document.getElementById('downloadExpensesBtn');
+
+        // Modal Elements
+        const customModalOverlay = document.getElementById('customModalOverlay');
+        const customModalContent = document.getElementById('customModalContent');
+        const customModalClose = document.getElementById('customModalClose');
+        const modalHeader = document.getElementById('modalHeader');
+        const modalBody = document.getElementById('modalBody');
+        const modalOkBtn = document.getElementById('modalOkBtn');
+
+        // Array to store expenses
+        let expenses = [];
+
+        // --- Utility Functions ---
+
+        /**
+         * Displays a custom modal message.
+         * @param {string} headerText The header text for the modal.
+         * @param {string} bodyText The main message body for the modal.
+         * @param {string} type The type of modal ('info', 'success', 'error') to apply styling.
+         */
+        function showCustomModal(headerText, bodyText, type = 'info') {
+            modalHeader.textContent = headerText;
+            modalBody.textContent = bodyText;
+            // Remove previous type classes and add the new one
+            customModalContent.classList.remove('modal-type-info', 'modal-type-success', 'modal-type-error');
+            customModalContent.classList.add(`modal-type-${type}`);
+            customModalOverlay.classList.add('show');
+        }
+
+        /**
+         * Closes the custom modal.
+         */
+        function closeCustomModal() {
+            customModalOverlay.classList.remove('show');
+        }
+
+        // --- Local Storage Functions ---
+
+        /**
+         * Loads expenses from localStorage.
+         * @returns {Array} An array of expense objects.
+         */
+        function loadExpenses() {
+            try {
+                const storedExpenses = localStorage.getItem('monthlyExpenses');
+                return storedExpenses ? JSON.parse(storedExpenses) : [];
+            } catch (e) {
+                console.error("Error loading expenses from localStorage:", e);
+                showCustomModal("Error", "Could not load saved expenses. Data might be corrupted.", "error");
+                return [];
+            }
+        }
+
+        /**
+         * Saves expenses to localStorage.
+         * @param {Array} expensesArray The array of expense objects to save.
+         */
+        function saveExpenses(expensesArray) {
+            try {
+                localStorage.setItem('monthlyExpenses', JSON.stringify(expensesArray));
+            } catch (e) {
+                console.error("Error saving expenses to localStorage:", e);
+                showCustomModal("Error", "Could not save expenses. Your browser's storage might be full or restricted.", "error");
+            }
+        }
+
+        // --- Expense Management Functions ---
+
+        /**
+         * Renders the list of expenses in the table.
+         */
+        function renderExpenses() {
+            expensesTableBody.innerHTML = ''; // Clear existing rows
+
+            if (expenses.length === 0) {
+                noExpensesMessage.classList.remove('hidden');
+                expensesTable.classList.add('hidden');
+            } else {
+                noExpensesMessage.classList.add('hidden');
+                expensesTable.classList.remove('hidden');
+                // Sort expenses by date in descending order before rendering
+                const sortedExpenses = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                sortedExpenses.forEach((expense, index) => {
+                    const row = expensesTableBody.insertRow();
+                    row.innerHTML = `
+                        <td>${expense.date}</td>
+                        <td>${expense.category}</td>
+                        <td>$${expense.amount.toFixed(2)}</td>
+                        <td>${expense.description || '-'}</td>
+                        <td>
+                            <button class="delete-btn text-white px-3 py-1 rounded-md text-xs" data-id="${expense.id}">Delete</button>
+                        </td>
+                    `;
+                    // Add event listener to the delete button
+                    row.querySelector('.delete-btn').addEventListener('click', (e) => {
+                        const expenseId = e.target.dataset.id;
+                        deleteExpense(expenseId);
+                    });
+                });
+            }
+        }
+
+        /**
+         * Adds a new expense.
+         */
+        function addExpense() {
+            const date = expenseDateInput.value;
+            const category = expenseCategorySelect.value;
+            const amount = parseFloat(expenseAmountInput.value);
+            const description = expenseDescriptionInput.value.trim();
+
+            if (!date || !category || isNaN(amount) || amount <= 0) {
+                showCustomModal("Input Error", "Please fill in all required fields (Date, Category, Amount) and ensure amount is a positive number.", "error");
+                return;
+            }
+
+            const newExpense = {
+                id: Date.now().toString(), // Simple unique ID
+                date: date,
+                category: category,
+                amount: amount,
+                description: description
+            };
+
+            expenses.push(newExpense);
+            saveExpenses(expenses);
+            renderExpenses();
+            showCustomModal("Success", "Expense added successfully!", "success");
+
+            // Clear form
+            expenseDateInput.value = '';
+            expenseAmountInput.value = '';
+            expenseDescriptionInput.value = '';
+            expenseCategorySelect.value = 'Food'; // Reset to default
+        }
+
+        /**
+         * Deletes an expense by its ID.
+         * @param {string} id The ID of the expense to delete.
+         */
+        function deleteExpense(id) {
+            expenses = expenses.filter(expense => expense.id !== id);
+            saveExpenses(expenses);
+            renderExpenses();
+            showCustomModal("Deleted", "Expense deleted successfully!", "info");
+        }
+
+        // --- Report Generation Function ---
+
+        /**
+         * Generates and displays the expense analysis report.
+         */
+        function generateReport() {
+            if (expenses.length === 0) {
+                reportTextPre.textContent = "No expenses recorded yet to generate a report.";
+                reportOutputDiv.classList.remove('hidden');
+                return;
+            }
+
+            const categorySpending = {};
+            const monthlySpending = {};
+            let totalSpending = 0;
+
+            expenses.forEach(expense => {
+                // Category spending
+                categorySpending[expense.category] = (categorySpending[expense.category] || 0) + expense.amount;
+
+                // Monthly spending (YYYY-MM format)
+                const month = expense.date.substring(0, 7);
+                monthlySpending[month] = (monthlySpending[month] || 0) + expense.amount;
+
+                totalSpending += expense.amount;
+            });
+
+            // Sort categories by spending (descending)
+            const sortedCategories = Object.entries(categorySpending).sort(([, a], [, b]) => b - a);
+
+            // Sort months chronologically
+            const sortedMonths = Object.entries(monthlySpending).sort(([monthA], [monthB]) => monthA.localeCompare(monthB));
+
+            let reportContent = "--- Monthly Expense Report ---\n\n";
+            reportContent += `Total Spending: $${totalSpending.toFixed(2)}\n\n`;
+
+            reportContent += "Spending by Category:\n";
+            sortedCategories.forEach(([cat, amount]) => {
+                reportContent += `- ${cat}: $${amount.toFixed(2)}\n`;
+            });
+            reportContent += "\n";
+
+            if (sortedCategories.length > 0) {
+                reportContent += `Your largest spending category is "${sortedCategories[0][0]}" with $${sortedCategories[0][1].toFixed(2)}.\n\n`;
+            }
+
+            reportContent += "Spending by Month:\n";
+            sortedMonths.forEach(([month, amount]) => {
+                reportContent += `- ${month}: $${amount.toFixed(2)}\n`;
+            });
+            reportContent += "\n";
+
+            // Basic insights for "where things are going wrong"
+            reportContent += "Insights:\n";
+            if (sortedCategories.length > 0) {
+                reportContent += `Consider reviewing expenses in "${sortedCategories[0][0]}" as it's your highest spending area.\n`;
+                if (sortedCategories.length > 1) {
+                    reportContent += `Your top 3 spending categories are: ${sortedCategories.slice(0, 3).map(c => c[0]).join(', ')}.\n`;
+                }
+            }
+
+            if (sortedMonths.length >= 2) {
+                const lastMonth = sortedMonths[sortedMonths.length - 1];
+                const secondLastMonth = sortedMonths[sortedMonths.length - 2];
+                const change = lastMonth[1] - secondLastMonth[1];
+
+                if (change > 0) {
+                    reportContent += `Your spending increased by $${change.toFixed(2)} from ${secondLastMonth[0]} to ${lastMonth[0]}. Investigate reasons for this increase.\n`;
+                } else if (change < 0) {
+                    reportContent += `Good job! Your spending decreased by $${Math.abs(change).toFixed(2)} from ${secondLastMonth[0]} to ${lastMonth[0]}.\n`;
+                } else {
+                    reportContent += `Your spending remained consistent from ${secondLastMonth[0]} to ${lastMonth[0]}.\n`;
+                }
+            } else if (sortedMonths.length === 1) {
+                reportContent += `You only have expenses for one month (${sortedMonths[0][0]}). Continue recording to see trends.\n`;
+            } else {
+                reportContent += "Not enough data to provide monthly insights.\n";
+            }
+
+            reportTextPre.textContent = reportContent;
+            reportOutputDiv.classList.remove('hidden');
+        }
+
+        // --- Download Function ---
+
+        /**
+         * Downloads the current expenses as a plain text file.
+         */
+        function downloadExpenses() {
+            if (expenses.length === 0) {
+                showCustomModal("No Data", "There are no expenses to download.", "info");
+                return;
+            }
+
+            let fileContent = "Monthly Expense Report\n\n";
+            fileContent += "--------------------------------------\n";
+            fileContent += "Date       | Category   | Amount    | Description\n";
+            fileContent += "--------------------------------------\n";
+
+            expenses.forEach(expense => {
+                const date = expense.date.padEnd(10);
+                const category = expense.category.padEnd(10);
+                const amount = `$${expense.amount.toFixed(2)}`.padEnd(9);
+                const description = expense.description || '';
+                fileContent += `${date} | ${category} | ${amount} | ${description}\n`;
+            });
+
+            fileContent += "\n\n--- Analysis Report ---\n\n";
+            // Generate the report content and append it
+            const tempReportOutput = document.createElement('pre');
+            tempReportOutput.textContent = generateReportTextForDownload(); // Use a helper to get report text
+            fileContent += tempReportOutput.textContent;
+
+
+            const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'monthly_expenses.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showCustomModal("Download Complete", "Your expenses have been downloaded as 'monthly_expenses.txt'.", "success");
+        }
+
+        /**
+         * Helper function to generate report text specifically for download.
+         * This avoids directly manipulating the UI element for the report.
+         * It duplicates some logic from generateReport but ensures a clean string output.
+         */
+        function generateReportTextForDownload() {
+            if (expenses.length === 0) {
+                return "No expenses recorded yet to generate a report.";
+            }
+
+            const categorySpending = {};
+            const monthlySpending = {};
+            let totalSpending = 0;
+
+            expenses.forEach(expense => {
+                categorySpending[expense.category] = (categorySpending[expense.category] || 0) + expense.amount;
+                const month = expense.date.substring(0, 7);
+                monthlySpending[month] = (monthlySpending[month] || 0) + expense.amount;
+                totalSpending += expense.amount;
+            });
+
+            const sortedCategories = Object.entries(categorySpending).sort(([, a], [, b]) => b - a);
+            const sortedMonths = Object.entries(monthlySpending).sort(([monthA], [monthB]) => monthA.localeCompare(monthB));
+
+            let reportContent = "--- Monthly Expense Report ---\n\n";
+            reportContent += `Total Spending: $${totalSpending.toFixed(2)}\n\n`;
+
+            reportContent += "Spending by Category:\n";
+            sortedCategories.forEach(([cat, amount]) => {
+                reportContent += `- ${cat}: $${amount.toFixed(2)}\n`;
+            });
+            reportContent += "\n";
+
+            if (sortedCategories.length > 0) {
+                reportContent += `Your largest spending category is "${sortedCategories[0][0]}" with $${sortedCategories[0][1].toFixed(2)}.\n\n`;
+            }
+
+            reportContent += "Spending by Month:\n";
+            sortedMonths.forEach(([month, amount]) => {
+                reportContent += `- ${month}: $${amount.toFixed(2)}\n`;
+            });
+            reportContent += "\n";
+
+            reportContent += "Insights:\n";
+            if (sortedCategories.length > 0) {
+                reportContent += `Consider reviewing expenses in "${sortedCategories[0][0]}" as it's your highest spending area.\n`;
+                if (sortedCategories.length > 1) {
+                    reportContent += `Your top 3 spending categories are: ${sortedCategories.slice(0, 3).map(c => c[0]).join(', ')}.\n`;
+                }
+            }
+
+            if (sortedMonths.length >= 2) {
+                const lastMonth = sortedMonths[sortedMonths.length - 1];
+                const secondLastMonth = sortedMonths[sortedMonths.length - 2];
+                const change = lastMonth[1] - secondLastMonth[1];
+
+                if (change > 0) {
+                    reportContent += `Your spending increased by $${change.toFixed(2)} from ${secondLastMonth[0]} to ${lastMonth[0]}. Investigate reasons for this increase.\n`;
+                } else if (change < 0) {
+                    reportContent += `Good job! Your spending decreased by $${Math.abs(change).toFixed(2)} from ${secondLastMonth[0]} to ${lastMonth[0]}.\n`;
+                } else {
+                    reportContent += `Your spending remained consistent from ${secondLastMonth[0]} to ${lastMonth[0]}.\n`;
+                }
+            } else if (sortedMonths.length === 1) {
+                reportContent += `You only have expenses for one month (${sortedMonths[0][0]}). Continue recording to see trends.\n`;
+            } else {
+                reportContent += "Not enough data to provide monthly insights.\n";
+            }
+            return reportContent;
+        }
+
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load expenses when the page loads
+            expenses = loadExpenses();
+            renderExpenses();
+
+            // Set today's date as default for convenience
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = (today.getMonth() + 1).toString().padStart(2, '0');
+            const day = today.getDate().toString().padStart(2, '0');
+            expenseDateInput.value = `${year}-${month}-${day}`;
+        });
+
+        addExpenseBtn.addEventListener('click', addExpense);
+        generateReportBtn.addEventListener('click', generateReport);
+        downloadExpensesBtn.addEventListener('click', downloadExpenses);
+
+        // Modal event listeners
+        customModalClose.addEventListener('click', closeCustomModal);
+        modalOkBtn.addEventListener('click', closeCustomModal);
+        customModalOverlay.addEventListener('click', (e) => {
+            if (e.target === customModalOverlay) {
+                closeCustomModal();
+            }
+        });
+
+    </script>
+</body>
+</html>

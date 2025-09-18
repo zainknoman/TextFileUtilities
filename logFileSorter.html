@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log File Sorter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        /* Reusing CSS directly from search_Text.html for consistency */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        .main-content-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(100vh - 64px);
+            padding: 20px;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        input[type="file"], input[type="checkbox"] {
+            padding: 12px; /* Adjusted for consistency, though checkbox itself doesn't use all of it */
+            border: 1px solid #d1d5db;
+            border-radius: 8px; /* Adjusted for consistency */
+            font-size: 1rem;
+            width: 100%; /* Adjusted for consistency */
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        input[type="file"]:focus, input[type="checkbox"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+        /* Specific styles for checkbox to make it look decent */
+        input[type="checkbox"] {
+            width: auto; /* Override 100% width for checkbox */
+            padding: 0;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            color: #374151;
+            background-color: #f9fafb;
+            gap: 10px; /* Space between checkbox and button */
+        }
+        button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            border: none;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+        button:hover {
+            background-color: #2563eb;
+            transform: translateY(-1px);
+        }
+        button:active {
+            background-color: #1d4ed8;
+            transform: translateY(0);
+        }
+
+        /* Specific styles for the small icon button */
+        .icon-button {
+            background-color: #60a5fa; /* A slightly lighter blue for the icon button */
+            padding: 8px 10px; /* Smaller padding */
+            font-size: 1rem; /* Adjust icon size if text is present, but here it's SVG */
+            border-radius: 6px; /* Slightly smaller border-radius */
+            box-shadow: 0 2px 5px rgba(59, 130, 246, 0.2);
+            display: flex; /* To center the SVG */
+            align-items: center;
+            justify-content: center;
+            width: auto; /* Allow button to size to content */
+            min-width: 40px; /* Ensure minimum size for icon */
+        }
+        .icon-button:hover {
+            background-color: #3b82f6;
+        }
+        .icon-button svg {
+            width: 18px; /* Size of the SVG icon */
+            height: 18px;
+            fill: currentColor; /* Inherit color from button text */
+        }
+
+        .results-section {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 150px;
+            max-height: 500px;
+            overflow-y: auto;
+            color: #374151;
+            line-height: 1.6;
+        }
+        .message-box {
+            background-color: #fff3cd;
+            color: #664d03;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ffeeba;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .message-box.show {
+            display: block;
+        }
+
+        /* Styles for output text area to maintain log-like appearance */
+        .sorted-output-text {
+            white-space: pre-wrap; /* Preserves whitespace and line breaks */
+            word-break: break-all; /* Breaks long words */
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; /* Monospace for code/log lines */
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            color: #2d3748;
+            min-height: 100px; /* Ensure visibility */
+            max-height: 400px; /* Limit height of text area */
+            overflow-y: auto; /* Scroll if content overflows */
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-blue-800 text-white p-2 shadow-md">
+        <nav class="mx-auto flex justify-between items-center px-4">
+            <div class="text-xl font-bold">
+                My File Tools
+            </div>
+            <ul class="flex space-x-4">
+                <li><a href="search_Text.html" class="hover:text-blue-400 transition-colors">File Searcher</a></li>
+                <li><a href="consolidateFiles.html" class="hover:text-blue-400 transition-colors">File Combiner</a></li>
+                <li><a href="t24_logMultiFile.html" class="hover:text-blue-400 transition-colors">T24 Log MultiFile</a></li>
+                <li><a href="t24_analyzerMB.html" class="hover:text-blue-400 transition-colors">T24 Log Detail View</a></li>
+                <li><a href="logFileSorter.html" class="hover:text-blue-400 transition-colors">Log File Sorter</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="main-content-wrapper">
+        <div class="container">
+            <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Log File Sorter</h1>
+
+            <div id="messageBox" class="message-box show">
+                <p class="font-semibold">Important Note:</p>
+                <p>This tool reformats your log file. By default, it separates date/time/class lines from INFO messages. Check "Remove Log Header" to display only INFO messages.</p>
+            </div>
+
+            <div>
+                <label for="fileInput" class="block text-gray-700 text-sm font-medium mb-2">Select a log file:</label>
+                <input type="file" id="fileInput" accept=".txt,.log" class="focus:ring-blue-500 focus:border-blue-500">
+                <p class="text-xs text-gray-500 mt-1">Select a single text-based log file (e.g., .log, .txt).</p>
+            </div>
+
+            <div class="checkbox-container">
+                <input type="checkbox" id="removeLogHeaderCheckbox">
+                <label for="removeLogHeaderCheckbox" class="text-gray-700 text-sm font-medium">Remove Log Header</label>
+                <button id="copyButton" class="icon-button" title="Copy Sorted Text">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button id="sortButton">Sort Log File</button>
+
+            <div class="results-section">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Sorted Log Content:</h2>
+                <div id="sortedContent" class="sorted-output-text">
+                    Upload a log file and click 'Sort Log File' to see the sorted content.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // No specific JS needed for messageBox as it's set to 'show' by default in HTML
+        });
+
+        document.getElementById('sortButton').addEventListener('click', async () => {
+            const fileInput = document.getElementById('fileInput');
+            const sortedContentDiv = document.getElementById('sortedContent');
+            const removeLogHeaderCheckbox = document.getElementById('removeLogHeaderCheckbox');
+            const files = fileInput.files;
+
+            sortedContentDiv.textContent = 'Upload a log file and click \'Sort Log File\' to see the sorted content.'; // Clear previous results
+            sortedContentDiv.classList.remove('text-red-500', 'text-blue-600'); // Remove any previous status colors
+
+
+            if (files.length === 0) {
+                sortedContentDiv.textContent = 'Please select a log file to sort.';
+                sortedContentDiv.classList.add('text-red-500');
+                return;
+            }
+
+            const file = files[0];
+            if (!isTextFile(file.name)) {
+                sortedContentDiv.textContent = 'Please select a valid text-based log file (.txt, .log, etc.).';
+                sortedContentDiv.classList.add('text-red-500');
+                return;
+            }
+
+            sortedContentDiv.textContent = 'Processing log file... This may take a moment.';
+            sortedContentDiv.classList.add('text-blue-600');
+
+
+            try {
+                const content = await readFileAsText(file);
+                const { timestampAndClassLines, infoMessages } = parseLogContent(content);
+
+                let formattedOutput = '';
+                const removeHeaders = removeLogHeaderCheckbox.checked;
+
+                if (!removeHeaders) {
+                    // Normal functionality: print headers then info messages
+                    timestampAndClassLines.forEach(line => {
+                        formattedOutput += line + '\n';
+                    });
+                }
+                // Always print info messages, either exclusively or after headers
+                infoMessages.forEach(line => {
+                    formattedOutput += line + '\n';
+                });
+
+                sortedContentDiv.textContent = formattedOutput.trim();
+                sortedContentDiv.classList.remove('text-blue-600'); // Remove processing message color
+
+                if (formattedOutput.trim() === '') {
+                    sortedContentDiv.textContent = 'No recognizable log entries found or file is empty based on current settings.';
+                }
+
+            } catch (error) {
+                console.error(`Error processing file ${file.name}:`, error);
+                sortedContentDiv.textContent = `Error reading or processing file "${file.name}": ${error.message}.`;
+                sortedContentDiv.classList.add('text-red-500');
+            }
+        });
+
+        document.getElementById('copyButton').addEventListener('click', () => {
+            const sortedContentDiv = document.getElementById('sortedContent');
+            const textToCopy = sortedContentDiv.textContent;
+
+            // Use Clipboard API for modern browsers
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(() => {
+                        alert('Sorted content copied to clipboard!');
+                    })
+                    .catch(err => {
+                        console.error('Failed to copy text: ', err);
+                        alert('Failed to copy text. Please try manually selecting and copying.');
+                    });
+            } else {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = textToCopy;
+                textarea.style.position = 'fixed'; // Avoid scrolling to bottom
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    alert('Sorted content copied to clipboard (fallback)!');
+                } catch (err) {
+                    console.error('Fallback: Failed to copy text: ', err);
+                    alert('Failed to copy text. Please try manually selecting and copying.');
+                }
+                document.body.removeChild(textarea);
+            }
+        });
+
+        /**
+         * Reads a file as text.
+         * @param {File} file The file object to read.
+         * @returns {Promise<string>} A promise that resolves to the file's content as a string.
+         */
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e.target.error);
+                reader.readAsText(file);
+            });
+        }
+
+        /**
+         * Parses the log content and separates timestamp/class lines from INFO messages.
+         * @param {string} content The full log file content.
+         * @returns {{timestampAndClassLines: string[], infoMessages: string[]}} An object containing two arrays of strings.
+         */
+        function parseLogContent(content) {
+            const lines = content.split(/\r?\n/);
+            const timestampAndClassLines = [];
+            const infoMessages = [];
+
+            // Regex to match the typical log line start (e.g., "Jul 29, 2025 8:54:14 AM com.temenos...")
+            const logLineStartRegex = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(AM|PM)\s+([a-zA-Z0-9_.$]+\s+[a-zA-Z0-9_.$]+)/;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line === '') continue; // Skip empty lines
+
+                if (line.startsWith('INFO:')) {
+                    infoMessages.push(line);
+                } else if (logLineStartRegex.test(line)) {
+                    timestampAndClassLines.push(line);
+                }
+                // Lines that don't match either pattern are ignored for this specific sorting logic.
+            }
+            return { timestampAndClassLines, infoMessages };
+        }
+
+        /**
+         * Checks if a file name indicates a text-like file.
+         * @param {string} fileName The name of the file.
+         * @returns {boolean} True if it's a text file, false otherwise.
+         */
+        function isTextFile(fileName) {
+            const textExtensions = ['.txt', '.log', '.md', '.html', '.xml', '.json', '.js', '.css', '.csv', '.java', '.b', '.data'];
+            const lowerCaseFileName = fileName.toLowerCase();
+            return textExtensions.some(ext => lowerCaseFileName.endsWith(ext));
+        }
+    </script>
+</body>
+</html>

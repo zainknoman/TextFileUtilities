@@ -1,0 +1,23 @@
+<html>
+<div id="openseadragon-viewer" style="width: 800px; height: 600px;"></div>
+<script src="openseadragon.min.js"></script>
+<script>
+  var viewer = OpenSeadragon({
+    id: "openseadragon-viewer",
+    prefixUrl: "openseadragon-images/", // Path to OpenSeadragon icons
+    tileSources: {
+      Image: {
+        xmlns: "http://schemas.microsoft.com/deepzoom/2008",
+        Url: "tiles/", // Base URL for your generated tiles
+        Format: "jpg",
+        Overlap: "0",
+        TileSize: "256", // Or whatever size your tiles are
+        Size: {
+          Width: 20000, // Original image width
+          Height: 15000  // Original image height
+        }
+      }
+    }
+  });
+</script>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text File Searcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        .main-content-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(100vh - 64px);
+            padding: 20px;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        input[type="text"], input[type="file"] {
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, input[type="file"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+        button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            border: none;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+        }
+        button:hover {
+            background-color: #2563eb;
+            transform: translateY(-1px);
+        }
+        button:active {
+            background-color: #1d4ed8;
+            transform: translateY(0);
+        }
+        .results-section {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 150px;
+            max-height: 500px;
+            overflow-y: auto;
+            color: #374151;
+            line-height: 1.6;
+        }
+        .result-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #e5e7eb;
+            cursor: pointer; /* Indicate it's clickable */
+            transition: background-color 0.2s;
+        }
+        .result-item:hover {
+            background-color: #eef2ff; /* Light blue on hover */
+        }
+        .result-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .result-item strong {
+            color: #1f2937;
+        }
+        .highlight {
+            background-color: #fcd34d; /* Yellow-300 */
+            border-radius: 4px;
+            padding: 1px 3px;
+        }
+        .message-box {
+            background-color: #fff3cd;
+            color: #664d03;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ffeeba;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .message-box.show {
+            display: block;
+        }
+
+        /* Popup Styles */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .popup-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .popup-content {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease-out;
+        }
+        .popup-overlay.show .popup-content {
+            transform: translateY(0);
+        }
+        .popup-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #9ca3af;
+            transition: color 0.2s;
+        }
+        .popup-close:hover {
+            color: #4b5563;
+        }
+        .popup-text {
+            white-space: pre-wrap; /* Preserves whitespace and line breaks */
+            word-break: break-all; /* Breaks long words */
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace; /* Monospace for code/log lines */
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            color: #2d3748;
+            max-height: 400px; /* Limit height of text area */
+            overflow-y: auto; /* Scroll if content overflows */
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-blue-800 text-white p-2 shadow-md">
+        <nav class="mx-auto flex justify-between items-center px-4">
+            <div class="text-xl font-bold">
+                My File Tools
+            </div>
+            <ul class="flex space-x-4">
+                <li><a href="search_Text.html" class="hover:text-blue-400 transition-colors">File Searcher</a></li>
+                <li><a href="consolidateFiles.html" class="hover:text-blue-400 transition-colors">File Combiner</a></li>
+                <li><a href="t24_logMultiFile.html" class="hover:text-blue-400 transition-colors">T24 Log MultiFile</a></li>
+                <li><a href="t24_analyzerMB.html" class="hover:text-blue-400 transition-colors">T24 Log Detail View</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="main-content-wrapper">
+        <div class="container">
+            <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Text File Searcher</h1>
+
+            <div id="messageBox" class="message-box">
+                <p class="font-semibold">Important Note:</p>
+                <p>Browsers cannot directly access your local file system (e.g., a directory path like C:\MyFiles). This tool allows you to upload files or a zip archive, and the search will be performed within those uploaded files.</p>
+            </div>
+
+            <div>
+                <label for="searchText" class="block text-gray-700 text-sm font-medium mb-2">Text to find:</label>
+                <input type="text" id="searchText" placeholder="Enter text to search for..." class="focus:ring-blue-500 focus:border-blue-500">
+            </div>
+
+            <div>
+                <label for="fileInput" class="block text-gray-700 text-sm font-medium mb-2">Select files or a zip archive:</label>
+                <input type="file" id="fileInput" multiple accept=".txt,.log,.md,.html,.xml,.json,.js,.css,.zip" class="focus:ring-blue-500 focus:border-blue-500">
+                <p class="text-xs text-gray-500 mt-1">Select multiple text files (e.g., .txt, .log) or a .zip file containing text files. Directories must be zipped first.</p>
+            </div>
+
+            <div class="flex items-center mt-2">
+                <input type="checkbox" id="searchInChildDirectories" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                <label for="searchInChildDirectories" class="ml-2 block text-sm text-gray-900">Search in child directories (for ZIP files)</label>
+            </div>
+
+            <button id="searchButton">Search Files</button>
+
+            <div class="results-section">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Search Results:</h2>
+                <div id="resultsContent" class="text-gray-700">
+                    No search performed yet. Upload files and click 'Search Files'.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="popupOverlay" class="popup-overlay">
+        <div class="popup-content">
+            <span id="popupClose" class="popup-close">&times;</span>
+            <h3 class="text-xl font-bold mb-3 text-gray-800">Full Line Content</h3>
+            <div id="popupText" class="popup-text"></div>
+        </div>
+    </div>
+
+    <script>
+        // Ensure the message box is shown on load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('messageBox').classList.add('show');
+        });
+
+        document.getElementById('searchButton').addEventListener('click', async () => {
+            const searchText = document.getElementById('searchText').value.trim();
+            const files = document.getElementById('fileInput').files;
+            const searchInChildDirectories = document.getElementById('searchInChildDirectories').checked;
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsContent.innerHTML = ''; // Clear previous results
+
+            if (!searchText) {
+                resultsContent.innerHTML = '<p class="text-red-500">Please enter text to find.</p>';
+                return;
+            }
+
+            if (files.length === 0) {
+                resultsContent.innerHTML = '<p class="text-red-500">Please select files to search.</p>';
+                return;
+            }
+
+            resultsContent.innerHTML = '<p class="text-blue-600">Searching files... This may take a moment.</p>';
+
+            let foundResults = false;
+            const searchPromises = [];
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                searchPromises.push(processFile(file, searchText, searchInChildDirectories));
+            }
+
+            const allResults = await Promise.all(searchPromises);
+
+            allResults.forEach(fileResults => {
+                if (fileResults.length > 0) {
+                    foundResults = true;
+                    fileResults.forEach(result => {
+                        const resultDiv = document.createElement('div');
+                        resultDiv.className = 'result-item';
+                        resultDiv.innerHTML = `
+                            <p><strong>File:</strong> ${result.fileName}</p>
+                            <p><strong>Line:</strong> ${result.lineNumber}</p>
+                            <p class="text-sm text-gray-500 mt-1">Click to view full line with highlight</p>
+                        `;
+                        resultDiv.addEventListener('click', () => {
+                            displayPopup(result.lineContent, searchText);
+                        });
+                        resultsContent.appendChild(resultDiv);
+                    });
+                }
+            });
+
+            if (!foundResults) {
+                resultsContent.innerHTML = `<p>No occurrences of "<strong>${searchText}</strong>" found in the selected files.</p>`;
+            }
+        });
+
+        /**
+         * Processes a single file, either a plain text file or a zip archive.
+         * @param {File} file The file object to process.
+         * @param {string} searchText The text to search for.
+         * @param {boolean} searchInChildDirectories Whether to search in child directories within a zip.
+         * @returns {Promise<Array<Object>>} A promise that resolves to an array of found results.
+         */
+        async function processFile(file, searchText, searchInChildDirectories) {
+            const results = [];
+            const lowerCaseSearchText = searchText.toLowerCase();
+
+            if (file.name.endsWith('.zip')) {
+                try {
+                    const zip = await JSZip.loadAsync(file);
+                    const zipFilePromises = [];
+
+                    zip.forEach((relativePath, zipEntry) => {
+                        // Only process files, not directories
+                        if (!zipEntry.dir && isTextFile(relativePath)) {
+                            // If searchInChildDirectories is false, skip files in subdirectories
+                            // A simple check for '/' in relativePath indicates a subdirectory
+                            if (!searchInChildDirectories && relativePath.includes('/')) {
+                                return; // Skip this file if it's in a subdirectory and we're not searching them
+                            }
+
+                            zipFilePromises.push(
+                                zipEntry.async('text').then(content => {
+                                    return searchInContent(content, lowerCaseSearchText, relativePath);
+                                }).catch(error => {
+                                    console.error(`Error reading file ${relativePath} in zip:`, error);
+                                    return []; // Return empty array on error
+                                })
+                            );
+                        }
+                    });
+                    const zipResults = await Promise.all(zipFilePromises);
+                    zipResults.forEach(res => results.push(...res));
+                } catch (error) {
+                    console.error('Error loading zip file:', error);
+                    const resultsContent = document.getElementById('resultsContent');
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'result-item text-red-500';
+                    errorDiv.innerHTML = `<p>Error processing zip file "${file.name}": ${error.message}. Please ensure it's a valid zip containing text files.</p>`;
+                    resultsContent.appendChild(errorDiv);
+                }
+            } else if (isTextFile(file.name)) {
+                // For individual text files, the child directory option doesn't apply
+                try {
+                    const content = await readFileAsText(file);
+                    results.push(...searchInContent(content, lowerCaseSearchText, file.name));
+                } catch (error) {
+                    console.error(`Error reading file ${file.name}:`, error);
+                    const resultsContent = document.getElementById('resultsContent');
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'result-item text-red-500';
+                    errorDiv.innerHTML = `<p>Error reading file "${file.name}": ${error.message}.</p>`;
+                    resultsContent.appendChild(errorDiv);
+                }
+            } else {
+                console.warn(`Skipping non-text/non-zip file: ${file.name}`);
+            }
+            return results;
+        }
+
+        /**
+         * Reads a file as text.
+         * @param {File} file The file object to read.
+         * @returns {Promise<string>} A promise that resolves to the file's content as a string.
+         */
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e.target.error);
+                reader.readAsText(file);
+            });
+        }
+
+        /**
+         * Searches for text within content and returns formatted results.
+         * @param {string} content The text content to search within.
+         * @param {string} lowerCaseSearchText The search text (lowercase).
+         * @param {string} fileName The name of the file being searched.
+         * @returns {Array<Object>} An array of result objects.
+         */
+        function searchInContent(content, lowerCaseSearchText, fileName) {
+            const lines = content.split(/\r?\n/);
+            const fileResults = [];
+
+            lines.forEach((line, index) => {
+                if (line.toLowerCase().includes(lowerCaseSearchText)) {
+                    fileResults.push({
+                        fileName: fileName,
+                        lineNumber: index + 1,
+                        lineContent: line // Keep the full line content
+                    });
+                }
+            });
+            return fileResults;
+        }
+
+        /**
+         * Checks if a file name indicates a text-like file.
+         * @param {string} fileName The name of the file.
+         * @returns {boolean} True if it's a text file, false otherwise.
+         */
+        function isTextFile(fileName) {
+            const textExtensions = ['.txt', '.log', '.md', '.html', '.xml', '.json', '.js', '.css', '.csv', '.java', '.b', '.data'];
+            const lowerCaseFileName = fileName.toLowerCase();
+            return textExtensions.some(ext => lowerCaseFileName.endsWith(ext));
+        }
+
+        // --- Popup Functionality ---
+        const popupOverlay = document.getElementById('popupOverlay');
+        const popupText = document.getElementById('popupText');
+        const popupClose = document.getElementById('popupClose');
+
+        /**
+         * Displays the popup message box with the given text, highlighting the search term.
+         * @param {string} lineContent The full line of text to display.
+         * @param {string} searchText The text that was searched for, to be highlighted.
+         */
+        function displayPopup(lineContent, searchText) {
+            const highlightedHtml = highlightText(lineContent, searchText);
+            popupText.innerHTML = highlightedHtml; // Use innerHTML to render the highlight span
+            popupOverlay.classList.add('show');
+        }
+
+        /**
+         * Highlights occurrences of a search term within a given text.
+         * @param {string} text The original text.
+         * @param {string} term The term to highlight.
+         * @returns {string} The text with the term highlighted using HTML spans.
+         */
+        function highlightText(text, term) {
+            if (!term) return text;
+            // Create a regular expression with global and case-insensitive flags
+            const regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+            return text.replace(regex, (match) => `<span class="highlight">${match}</span>`);
+        }
+
+        // Close popup when clicking the close button
+        popupClose.addEventListener('click', () => {
+            popupOverlay.classList.remove('show');
+        });
+
+        // Close popup when clicking outside the content area
+        popupOverlay.addEventListener('click', (e) => {
+            if (e.target === popupOverlay) {
+                popupOverlay.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

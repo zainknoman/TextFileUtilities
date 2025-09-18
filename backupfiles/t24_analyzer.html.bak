@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>T24 Log Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Shared styles from consolidatedFiles.html */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+            box-sizing: border-box;
+        }
+        .main-content-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(100vh - 64px); /* Account for header height */
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto; /* Centering for a single container page */
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%; /* Ensure container fills wrapper width */
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        /* Styles specific to T24 Log Analyzer from the previous responses */
+        .utility-button { /* Reusing the general button style */
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            background-color: #007bff; /* Changed to blue for analyzer button */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 25px;
+            font-size: 1.1em;
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+        }
+        .utility-button:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+        .utility-button:active {
+            transform: translateY(0);
+        }
+        .utility-button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .log-entry {
+            background-color: #f9f9f9;
+            border: 1px solid #e1e1e1;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        .log-header {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap; /* Allows header items to wrap on smaller screens */
+        }
+        .log-header span {
+            margin-right: 15px;
+            white-space: nowrap; /* Prevents text from breaking within a span */
+        }
+        .log-message {
+            margin-top: 10px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #ececec;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        .error-message {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .warning-section {
+            background-color: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 4px;
+            color: #856404;
+        }
+        details {
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 5px;
+            background-color: #e9ecef;
+        }
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #007bff;
+        }
+        pre {
+            background-color: #eee;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        textarea {
+            width: 100%;
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            box-sizing: border-box; /* Include padding in width */
+        }
+        input[type="file"] {
+            display: block;
+            margin-top: 10px;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f8f8f8;
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-blue-800 text-white p-2 shadow-md">
+        <nav class="mx-auto flex justify-between items-center px-4">
+            <div class="text-xl font-bold">
+                My File Tools
+            </div>
+            <ul class="flex space-x-4">
+                <li><a href="search_Text.html" class="hover:text-blue-400 transition-colors">File Searcher</a></li>
+                <li><a href="consolidateFiles.html" class="hover:text-blue-400 transition-colors">File Combiner</a></li>
+                <li><a href="t24_logMultiFile.html" class="hover:text-blue-400 transition-colors">T24 Log MultiFile</a></li>
+                <li><a href="t24_analyzerMB.html" class="hover:text-blue-400 transition-colors">T24 Log Detail View</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="main-content-wrapper">
+        <div class="container">
+            <h1>T24 Log Analyzer</h1>
+            <div>
+                <label for="logFileInput">Upload Log File (.log, .txt):</label>
+                <input type="file" id="logFileInput" accept=".log, .txt">
+            </div>
+            <button id="analyzeBtn" class="utility-button">Analyze Log</button>
+            <div style="margin-top: 15px;">
+                <label for="logInput">Or paste log content here:</label><br>
+                <textarea id="logInput" rows="20" placeholder="Paste your T24 log content here..."></textarea>
+            </div>
+
+            <div id="output">
+                <h2>Analyzed Log Entries</h2>
+                <p>Parsed log entries will appear here.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const logFileInput = document.getElementById('logFileInput');
+        const logInput = document.getElementById('logInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const outputDiv = document.getElementById('output');
+
+        analyzeBtn.addEventListener('click', analyzeLog);
+        logFileInput.addEventListener('change', loadFile);
+
+        function loadFile(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    logInput.value = e.target.result;
+                    analyzeLog(); // Automatically analyze after loading
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function analyzeLog() {
+            const logContent = logInput.value;
+            outputDiv.innerHTML = '<h2>Analyzed Log Entries</h2>'; // Clear previous output
+
+            if (!logContent.trim()) {
+                outputDiv.innerHTML += '<p>No log content to analyze.</p>';
+                return;
+            }
+
+            const logLines = logContent.split('\n');
+            const logEntryRegex = /\[(\w+)\s*\](\d{8} \d{2}:\d{2}:\d{2}\.\d{4})\s+(\d+)\s+\[([^\]]+)\]\s+\[([^\]]+)\]\s+\[([^\]]+)\]\s+(.*)/;
+            
+            logLines.forEach(line => {
+                const match = line.match(logEntryRegex);
+                if (match) {
+                    const [, level, timestamp, threadId, sessionId, userContext, module, message] = match;
+
+                    const entryDiv = document.createElement('div');
+                    entryDiv.className = 'log-entry';
+
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'log-header';
+                    headerDiv.innerHTML = `
+                        <span><strong>Level:</strong> ${level}</span>
+                        <span><strong>Timestamp:</strong> ${formatTimestamp(timestamp)}</span>
+                        <span><strong>Thread ID:</strong> ${threadId}</span>
+                        <span><strong>Session ID:</strong> ${sessionId}</span>
+                        <span><strong>User/Context:</strong> ${userContext}</span>
+                        <span><strong>Module:</strong> ${module}</span>
+                    `;
+                    entryDiv.appendChild(headerDiv);
+
+                    const messageContentDiv = document.createElement('div');
+                    messageContentDiv.className = 'log-message';
+                    
+                    let processedMessage = message;
+
+                    if (message.includes('#ERROR#')) {
+                        messageContentDiv.classList.add('error-message');
+                        processedMessage = processedMessage.replace(/#ERROR#/g, '<strong style="color:red;">#ERROR#</strong>');
+                    }
+
+                    const ofsWarningRegex = /<ofs><warnings>(.*?)<\/warnings><\/ofs>/s;
+                    const warningMatch = message.match(ofsWarningRegex);
+                    
+                    if (warningMatch && warningMatch[1]) {
+                        const rawWarningXml = warningMatch[0];
+                        const warningsOnlyXml = `<warnings>${warningMatch[1]}</warnings>`;
+
+                        try {
+                            const parser = new DOMParser();
+                            const xmlDoc = parser.parseFromString(warningsOnlyXml, "application/xml");
+                            const warningTexts = xmlDoc.querySelectorAll('warningtext');
+                            
+                            if (warningTexts.length > 0) {
+                                const warningSection = document.createElement('div');
+                                warningSection.className = 'warning-section';
+                                warningSection.innerHTML = '<strong>Warnings:</strong><ul>';
+                                warningTexts.forEach(wt => {
+                                    warningSection.innerHTML += `<li>${wt.textContent}</li>`;
+                                });
+                                warningSection.innerHTML += '</ul>';
+
+                                const details = document.createElement('details');
+                                const summary = document.createElement('summary');
+                                summary.textContent = 'View Raw Warning XML';
+                                details.appendChild(summary);
+                                const pre = document.createElement('pre');
+                                pre.textContent = formatXml(rawWarningXml);
+                                details.appendChild(pre);
+                                warningSection.appendChild(details);
+
+                                processedMessage = processedMessage.replace(rawWarningXml, '').trim();
+
+                                messageContentDiv.appendChild(warningSection);
+                            }
+                        } catch (e) {
+                            console.error("Error parsing warning XML:", e);
+                            processedMessage = message; 
+                        }
+                    }
+
+                    if (processedMessage.length > 100 || processedMessage.includes('\n')) {
+                        const details = document.createElement('details');
+                        const summary = document.createElement('summary');
+                        summary.textContent = 'Show Message Details';
+                        details.appendChild(summary);
+                        const pre = document.createElement('pre');
+                        pre.textContent = processedMessage;
+                        details.appendChild(pre);
+                        messageContentDiv.appendChild(details);
+                    } else if (processedMessage) {
+                        const pre = document.createElement('pre');
+                        pre.textContent = processedMessage;
+                        messageContentDiv.appendChild(pre);
+                    } else {
+                         messageContentDiv.innerHTML = '<p><em>No main message content or fully extracted into warnings.</em></p>';
+                    }
+
+                    entryDiv.appendChild(messageContentDiv);
+                    outputDiv.appendChild(entryDiv);
+
+                } else {
+                    const nonLogEntryDiv = document.createElement('div');
+                    nonLogEntryDiv.className = 'log-entry';
+                    nonLogEntryDiv.style.backgroundColor = '#ffe0e0';
+                    nonLogEntryDiv.innerHTML = `<strong>Unparsed Line:</strong><pre>${line}</pre>`;
+                    outputDiv.appendChild(nonLogEntryDiv);
+                }
+            });
+        }
+
+        function formatTimestamp(timestamp) {
+            const year = timestamp.substring(0, 4);
+            const month = timestamp.substring(4, 6);
+            const day = timestamp.substring(6, 8);
+            const time = timestamp.substring(9);
+            
+            const date = new Date(year, month - 1, day);
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const formattedDate = date.toLocaleDateString('en-US', options);
+            
+            return `${formattedDate} ${time}`;
+        }
+
+        function formatXml(xml) {
+            let formatted = '';
+            const reg = /(>)(<)(\/?)/g;
+            xml = xml.replace(reg, '$1\n$2$3');
+            let pad = 0;
+            xml.split('\n').forEach(node => {
+                let indent = 0;
+                if (node.match( /.+<\/\w[^>]*>$/ )) {
+                    indent = 0;
+                } else if (node.match( /^<\/\w/ )) {
+                    if (pad != 0) {
+                        pad -= 1;
+                    }
+                } else if (node.match( /^<\w[^>]*[^\/]>.*$/ )) {
+                    indent = 1;
+                } else {
+                    indent = 0;
+                }
+
+                let padding = '';
+                for (let i = 0; i < pad; i++) {
+                    padding += '  ';
+                }
+                formatted += padding + node + '\n';
+                pad += indent;
+            });
+            return formatted.trim();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Reader Utility</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #334155;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            cursor: pointer;
+            margin-bottom: 1.5rem;
+        }
+        .file-input-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-input-button {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .file-input-button:hover {
+            background-color: #4338ca;
+        }
+        .file-name {
+            margin-top: 1rem;
+            font-size: 1rem;
+            color: #475569;
+        }
+        .analysis-section {
+            margin-top: 2rem;
+            text-align: left;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 2rem;
+        }
+        .analysis-section h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 1rem;
+        }
+        .analysis-section h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .analysis-output {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #475569;
+            white-space: pre-wrap; /* Preserve whitespace and wrap text */
+            word-break: break-word; /* Break long words */
+        }
+        .analysis-output pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .error-message {
+            color: #ef4444;
+            margin-top: 1rem;
+            font-weight: 500;
+        }
+        .function-list {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            padding-left: 0;
+        }
+        .function-list li {
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">File Analyzer Utility</h1>
+
+        <div class="file-input-wrapper">
+            <button class="file-input-button">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Upload File
+            </button>
+            <input type="file" id="fileInput" accept=".js,.txt,.xml,.csv">
+        </div>
+
+        <p id="fileNameDisplay" class="file-name">No file selected</p>
+        <p id="errorMessage" class="error-message hidden"></p>
+
+        <div id="analysisResults" class="analysis-section hidden">
+            <h2>File Analysis</h2>
+            <h3>File Type: <span id="fileType"></span></h3>
+            <h3>Description:</h3>
+            <div id="fileDescription" class="analysis-output"></div>
+            <div id="functionListSection" class="hidden">
+                <h3>Functions Found:</h3>
+                <ul id="functionsFound" class="analysis-output function-list"></ul>
+            </div>
+            <h3>File Content:</h3>
+            <pre id="fileContent" class="analysis-output"></pre>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const errorMessage = document.getElementById('errorMessage');
+        const analysisResults = document.getElementById('analysisResults');
+        const fileTypeSpan = document.getElementById('fileType');
+        const fileDescriptionDiv = document.getElementById('fileDescription');
+        const functionListSection = document.getElementById('functionListSection');
+        const functionsFoundUl = document.getElementById('functionsFound');
+        const fileContentPre = document.getElementById('fileContent');
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                fileNameDisplay.textContent = `Selected file: ${file.name}`;
+                errorMessage.classList.add('hidden');
+                readFile(file);
+            } else {
+                fileNameDisplay.textContent = 'No file selected';
+                analysisResults.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = 'Please select a file to upload.';
+            }
+        });
+
+        function readFile(file) {
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                const content = e.target.result;
+                analyzeFile(file.name, content);
+            };
+
+            reader.onerror = () => {
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = 'Error reading file. Please try again.';
+                analysisResults.classList.add('hidden');
+            };
+
+            reader.readAsText(file);
+        }
+
+        async function analyzeFile(fileName, content) {
+            const fileExtension = fileName.split('.').pop().toLowerCase();
+            let description = 'Unable to determine specific functionality.';
+            let detectedType = 'Unknown';
+            let functions = [];
+
+            fileContentPre.textContent = content; // Always display raw content
+            functionsFoundUl.innerHTML = ''; // Clear previous functions
+            functionListSection.classList.add('hidden'); // Hide function list by default
+
+            // Basic analysis based on file type and content patterns
+            switch (fileExtension) {
+                case 'js':
+                    detectedType = 'JavaScript File';
+                    if (content.includes('self.webpackChunk') || content.includes('webpackJsonp')) {
+                        description = 'This appears to be a JavaScript bundle file, likely generated by webpack. It contains bundled modules for a web application, often used for client-side logic, UI interactions, and data processing.';
+                        functions = extractJsFunctions(content);
+                    } else if (content.includes('module.exports') || content.includes('require(')) {
+                        description = 'This is a Node.js module file, defining functions or objects to be exported and used by other parts of a server-side application.';
+                        functions = extractJsFunctions(content);
+                    } else if (content.includes('function') || content.includes('const') || content.includes('let') || content.includes('var') || content.includes('class')) {
+                        description = 'This is a general JavaScript file, likely containing functions, variables, and logic for a web application or script.';
+                        functions = extractJsFunctions(content);
+                    }
+                    break;
+                case 'txt':
+                    detectedType = 'Plain Text File (Log or Data)';
+                    if (content.includes('[INFO ]') || content.includes('[ERROR ]') || content.includes('[WARN ]')) {
+                        description = 'This file appears to be a log file, containing timestamped entries and messages related to system operations, debugging, or application events.';
+                    } else if (content.includes('=')) {
+                        description = 'This is a plain text file, potentially containing configuration settings or simple data in a key-value pair format.';
+                    } else {
+                        description = 'This is a general plain text file, which could contain notes, raw data, or unformatted information.';
+                    }
+                    break;
+                case 'xml':
+                    detectedType = 'XML Configuration/Data File';
+                    if (content.includes('<ofsSessionRequest>') || content.includes('<ofsSessionResponse>')) {
+                        description = 'This XML file appears to be related to session requests or responses, possibly for an application interacting with a financial system (e.g., Temenos T24). It likely defines structured data for communication between client and server.';
+                    } else if (content.includes('<configuration>') || content.includes('<setting>')) {
+                        description = 'This XML file is likely a configuration file, defining settings and parameters for an application or system.';
+                    } else if (content.includes('<data>') || content.includes('<record>')) {
+                        description = 'This is a general XML data file, used for storing structured data in a hierarchical format.';
+                    } else {
+                        description = 'This is a general XML file, used for structured data representation.';
+                    }
+                    break;
+                case 'csv':
+                    detectedType = 'CSV (Comma Separated Values) File';
+                    if (content.split('\n').every(line => line.split(',').length > 1)) {
+                         description = 'This is a CSV file, typically used for storing tabular data (like spreadsheets) where values are separated by commas. It might contain records of various types, such as customer data, transaction logs, or product lists.';
+                    } else {
+                        description = 'This is a CSV file, used for storing tabular data. The content suggests it might have a simple structure.';
+                    }
+                    break;
+                default:
+                    detectedType = 'Unknown File Type';
+                    description = 'The file extension is not recognized, so its specific functionality cannot be determined. It is displayed as plain text.';
+                    break;
+            }
+
+            fileTypeSpan.textContent = detectedType;
+            fileDescriptionDiv.textContent = description;
+
+            if (functions.length > 0) {
+                functionListSection.classList.remove('hidden');
+                functions.forEach(funcName => {
+                    const li = document.createElement('li');
+                    li.textContent = funcName;
+                    functionsFoundUl.appendChild(li);
+                });
+            }
+
+            analysisResults.classList.remove('hidden');
+        }
+
+        function extractJsFunctions(content) {
+            const functionNames = new Set();
+
+            // Regex to find function declarations: function name(...)
+            let regex = /function\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(/g;
+            let match;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(match[1]);
+            }
+
+            // Regex to find variable/const/let assignments to anonymous functions or arrow functions
+            // e.g., const name = function(...) { ... } or let name = () => { ... }
+            regex = /(?:const|let|var)\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*=\s*(?:function|\([^)]*\)\s*=>)/g;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(match[1]);
+            }
+
+            // Regex to find object method definitions: name: function(...) or name() { ... }
+            regex = /([a-zA-Z_$][0-9a-zA-Z_$]*):\s*(?:function|\([^)]*\)\s*=>)|([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\([^)]*\)\s*\{/g;
+            while ((match = regex.exec(content)) !== null) {
+                if (match[1]) functionNames.add(match[1]); // For name: function()
+                if (match[2]) functionNames.add(match[2]); // For name() {
+            }
+
+            // Regex to find class declarations
+            regex = /class\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\{/g;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(`Class: ${match[1]}`);
+            }
+
+            // Regex to find exported functions/classes (common in modules)
+            // export function name(...) or export class name { ... }
+            regex = /export\s+(?:function|class)\s+([a-zA-Z_$][0-9a-zA-Z_$]*)/g;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(`Exported: ${match[1]}`);
+            }
+
+            // Regex for webpack chunk definitions (common in bundled files)
+            // e.g., "46306": (Tt, Ae, o) => { ... }
+            regex = /"\d+":\s*\((?:[a-zA-Z_$][0-9a-zA-Z_$]*,\s*){0,2}([a-zA-Z_$][0-9a-zA-Z_$]*)\)\s*=>\s*\{/g;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(`Webpack Module: ${match[1]}`);
+            }
+
+            // Regex for common utility functions or classes defined in webpack bundles
+            // e.g., o.d(Ae, { Y: () => u, c: () => s });
+            regex = /o\.d\([a-zA-Z_$][0-9a-zA-Z_$]*,\s*\{\s*(?:[a-zA-Z_$][0-9a-zA-Z_$]*:\s*=>\s*[a-zA-Z_$][0-9a-zA-Z_$]*,\s*)*([a-zA-Z_$][0-9a-zA-Z_$]*):\s*=>\s*([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\}\);/g;
+            while ((match = regex.exec(content)) !== null) {
+                // This regex captures the last exported function in the object.
+                // It's a bit tricky to get all dynamically exported functions with simple regex.
+                // For a more robust solution, a proper AST parser would be needed.
+                functionNames.add(`Webpack Exported Func: ${match[2]}`);
+            }
+
+            // Look for class methods
+            regex = /(?:class\s+[a-zA-Z_$][0-9a-zA-Z_$]*|constructor)\s*\{[^}]*?([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\([^)]*\)\s*\{/g;
+            while ((match = regex.exec(content)) !== null) {
+                functionNames.add(`Method: ${match[1]}`);
+            }
+
+
+            return Array.from(functionNames).sort();
+        }
+    </script>
+</body>
+</html>

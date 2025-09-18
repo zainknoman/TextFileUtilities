@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Tiling Demo</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align items to the start to allow scrolling */
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            max-width: 900px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #tilesGrid {
+            display: grid;
+            /* Grid columns will be set dynamically by JS */
+            gap: 4px; /* Small gap between tiles */
+            border: 1px solid #e2e8f0;
+            padding: 8px;
+            border-radius: 0.5rem;
+            background-color: #f8fafc;
+            overflow: auto; /* Enable scrolling if tiles exceed container */
+            max-height: 600px; /* Limit height for scrollability */
+        }
+        .tile {
+            width: 100%; /* Tiles will fill their grid cell */
+            height: 100px; /* Fixed height for visual consistency in demo */
+            background-repeat: no-repeat;
+            background-size: auto; /* Will be set dynamically to match original image size */
+            border: 1px solid #cbd5e1;
+            border-radius: 0.25rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: #64748b;
+            background-color: #f1f5f9;
+            overflow: hidden; /* Hide overflow if background image is too large */
+        }
+        #openseadragon-viewer {
+            width: 100%;
+            height: 400px; /* Fixed height for the viewer placeholder */
+            background-color: #f0f2f5;
+            border: 1px dashed #94a3b8;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+        pre {
+            background-color: #1f2937; /* Dark background for code block */
+            color: #f9fafb; /* Light text for code block */
+            padding: 1rem;
+            border-radius: 0.75rem;
+            overflow-x: auto; /* Enable horizontal scrolling for code */
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+        code {
+            font-family: 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Image Tiling Demonstration</h1>
+
+        <div class="mb-8 p-6 bg-blue-50 border border-blue-200 rounded-lg shadow-sm">
+            <p class="text-blue-800 text-sm">
+                This application demonstrates the concept of image tiling for faster web loading.
+                <br><br>
+                <strong>Important Note:</strong> For truly high-resolution deep zoom with multiple zoom levels (like map applications),
+                the process of breaking an image into thousands of tiles is typically performed on a **server-side backend**
+                using specialized tools (e.g., ImageMagick, VIPS, or dedicated tiling software).
+                This client-side demo focuses on visualizing the *concept* of tiling at a single resolution and how such tiles would be used.
+            </p>
+        </div>
+
+        <div class="mb-6">
+            <label for="imageUpload" class="block text-lg font-medium text-gray-700 mb-2">Upload a High-Quality Image:</label>
+            <input type="file" id="imageUpload" accept="image/*" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out">
+        </div>
+
+        <div id="originalImageContainer" class="mt-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm" style="display: none;">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Original Image (Scaled for Display)</h2>
+            <p class="text-gray-600 text-sm mb-4">
+                This is your uploaded image. Notice its full resolution if you open it in a new tab.
+                On a real website, loading a very large version of this directly can be slow.
+            </p>
+            <img id="originalImage" class="max-w-full h-auto rounded-lg shadow-lg border border-gray-300" alt="Original Uploaded Image">
+        </div>
+
+        <div id="tiledImageContainer" class="mt-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm" style="display: none;">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Simulated Image Tiles (Single Zoom Level Demo)</h2>
+            <p class="text-gray-600 text-sm mb-4">
+                This section visually demonstrates how the original image can be conceptually broken into smaller "tiles."
+                Each box represents a tile. In a real deep zoom system, these would be separate, smaller image files.
+                Here, we achieve the effect using CSS `background-image` and `background-position` on `div` elements.
+            </p>
+            <div id="tilesGrid">
+                <!-- Tiles will be dynamically inserted here by JavaScript -->
+            </div>
+            <p id="noImageMessage" class="text-center text-gray-500 mt-4">Upload an image to see the tiles.</p>
+        </div>
+
+        <div class="mt-8 p-6 bg-gray-50 border border-gray-200 rounded-lg shadow-sm">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">How Real Deep Zoom Works (OpenSeadragon Example)</h2>
+            <p class="text-gray-600 text-sm mb-4">
+                For production-grade interactive deep zoom (panning, zooming into extreme detail),
+                libraries like <a href="https://openseadragon.github.io/" target="_blank" class="text-blue-600 hover:underline">OpenSeadragon</a>
+                are commonly used. They work by loading pre-generated tiles from a server based on the user's interaction.
+                Below is a placeholder for an OpenSeadragon viewer and the typical code setup.
+                **This section is illustrative and will not dynamically tile your uploaded image.**
+            </p>
+            <div id="openseadragon-viewer">
+                OpenSeadragon Viewer Placeholder<br>
+                (Requires pre-generated tiles from a server to function)
+            </div>
+            <pre class="mt-4"><code>
+&lt;!-- Include OpenSeadragon library from CDN --&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/openseadragon@3.0.0/build/openseadragon/openseadragon.min.js"&gt;&lt;/script&gt;
+
+&lt;div id="my-openseadragon-viewer" style="width: 800px; height: 600px; border: 1px solid #ccc;"&gt;&lt;/div&gt;
+
+&lt;script&gt;
+  // Initialize OpenSeadragon
+  var viewer = OpenSeadragon({
+    id: "my-openseadragon-viewer", // ID of the div where the viewer will be rendered
+    prefixUrl: "https://cdn.jsdelivr.net/npm/openseadragon@3.0.0/build/openseadragon/images/", // Path to OpenSeadragon's default icons
+    tileSources: {
+      Image: {
+        xmlns: "http://schemas.microsoft.com/deepzoom/2008", // Standard for Deep Zoom images
+        Url: "path/to/your/pre-generated/tiles/", // &lt;-- IMPORTANT: This URL points to your server-generated tile directory
+        Format: "jpg", // Format of your tiles (e.g., 'jpg', 'png')
+        Overlap: "0", // Number of pixels of overlap between tiles (usually 0 for web)
+        TileSize: "256", // The size of each tile in pixels (e.g., 256 or 512)
+        Size: {
+          Width: 5000, // &lt;-- IMPORTANT: The original full width of your high-resolution image
+          Height: 3750  // &lt;-- IMPORTANT: The original full height of your high-resolution image
+        }
+      }
+    }
+  });
+&lt;/script&gt;
+            </code></pre>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const imageUpload = document.getElementById('imageUpload');
+            const originalImageContainer = document.getElementById('originalImageContainer');
+            const originalImage = document.getElementById('originalImage');
+            const tiledImageContainer = document.getElementById('tiledImageContainer');
+            const tilesGrid = document.getElementById('tilesGrid');
+            const noImageMessage = document.getElementById('noImageMessage');
+
+            // Function to display a custom message box instead of alert()
+            function showMessageBox(message, type = 'info') {
+                const messageBox = document.createElement('div');
+                messageBox.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg text-white z-50`;
+                if (type === 'error') {
+                    messageBox.classList.add('bg-red-500');
+                } else if (type === 'success') {
+                    messageBox.classList.add('bg-green-500');
+                } else {
+                    messageBox.classList.add('bg-blue-500');
+                }
+                messageBox.textContent = message;
+                document.body.appendChild(messageBox);
+                setTimeout(() => {
+                    messageBox.remove();
+                }, 3000); // Remove after 3 seconds
+            }
+
+            imageUpload.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (!file) {
+                    originalImageContainer.style.display = 'none';
+                    tiledImageContainer.style.display = 'none';
+                    noImageMessage.style.display = 'block';
+                    return;
+                }
+
+                if (!file.type.startsWith('image/')) {
+                    showMessageBox('Please upload an image file (e.g., JPG, PNG).', 'error');
+                    originalImageContainer.style.display = 'none';
+                    tiledImageContainer.style.display = 'none';
+                    noImageMessage.style.display = 'block';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    originalImage.src = e.target.result;
+                    originalImage.onload = () => {
+                        originalImageContainer.style.display = 'block';
+                        tiledImageContainer.style.display = 'block';
+                        noImageMessage.style.display = 'none';
+                        generateSimulatedTiles(originalImage.src, originalImage.naturalWidth, originalImage.naturalHeight);
+                    };
+                    originalImage.onerror = () => {
+                        showMessageBox('Could not load the image. Please try a different file.', 'error');
+                        originalImageContainer.style.display = 'none';
+                        tiledImageContainer.style.display = 'none';
+                        noImageMessage.style.display = 'block';
+                    };
+                };
+                reader.readAsDataURL(file);
+            });
+
+            function generateSimulatedTiles(imageUrl, originalWidth, originalHeight) {
+                tilesGrid.innerHTML = ''; // Clear previous tiles
+                const tileSize = 100; // Fixed size for each tile div in this demo (pixels)
+                const numCols = Math.ceil(originalWidth / tileSize);
+                const numRows = Math.ceil(originalHeight / tileSize);
+
+                // Set CSS grid properties dynamically
+                tilesGrid.style.gridTemplateColumns = `repeat(${numCols}, 1fr)`;
+
+                for (let row = 0; row < numRows; row++) {
+                    for (let col = 0; col < numCols; col++) {
+                        const tileDiv = document.createElement('div');
+                        tileDiv.className = 'tile';
+                        tileDiv.style.width = `${tileSize}px`; // Explicit width for consistency
+                        tileDiv.style.height = `${tileSize}px`; // Explicit height for consistency
+
+                        // Set the background image to the original image
+                        tileDiv.style.backgroundImage = `url('${imageUrl}')`;
+
+                        // Calculate background position to show only the relevant part of the image
+                        // The background-position is negative because we move the background *left* and *up*
+                        // to reveal the part of the image that should be in the current tile's view.
+                        const backgroundX = -col * tileSize;
+                        const backgroundY = -row * tileSize;
+                        tileDiv.style.backgroundPosition = `${backgroundX}px ${backgroundY}px`;
+
+                        // Set background size to match the original image's dimensions
+                        // This is crucial for background-position to work correctly relative to the original image
+                        tileDiv.style.backgroundSize = `${originalWidth}px ${originalHeight}px`;
+
+                        // Optional: Add text to show tile coordinates
+                        tileDiv.textContent = `Tile ${col},${row}`;
+
+                        tilesGrid.appendChild(tileDiv);
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
